@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lernquiz Deutschunterricht – FWFDDEQ1</title>
+<style>
+  :root{
+    --bg:#2F2F2D; --panel:rgba(255,255,255,.03);
+    --text:#E9E6E0; --muted:#C8C2B8; --accent:#D6C3A1;
+    --ok:#46dc8c; --bad:#ff5a5a; --line:rgba(255,255,255,.12);
+  }
+  body{ margin:0; padding:36px 16px; background:var(--bg); color:var(--text);
+        font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  .box{ max-width:980px; margin:0 auto; border:1px solid var(--line); border-radius:14px;
+        background:var(--panel); padding:22px; }
+  h1,h2{ margin:0 0 10px; }
+  h2#qText{ font-weight:400; }
+  .muted{ color:var(--muted); }
+  .top{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; }
+  .pill{ display:inline-block; padding:6px 10px; border-radius:999px; border:1px solid var(--line);
+         color:var(--muted); font-size:13px; margin-right:6px; }
+  .hr{ height:1px; background:rgba(255,255,255,.10); margin:14px 0; }
+  button{
+    padding:10px 16px; border-radius:10px;
+    border:1px solid var(--accent); background:#3A342D; color:#fff;
+    cursor:pointer; margin:6px 8px 6px 0;
+  }
+  button:hover{ filter:brightness(1.08); }
+  button:disabled{ opacity:.55; cursor:not-allowed; }
+  .danger{ border-color:rgba(255,90,90,.7); background:rgba(255,90,90,.14); }
+  .okbtn{ border-color:rgba(70,220,140,.7); background:rgba(70,220,140,.12); }
+  .choice{
+    display:block; padding:10px; border:1px solid rgba(255,255,255,.15);
+    border-radius:10px; margin:9px 0; cursor:pointer;
+  }
+  .choice:hover{ border-color:rgba(214,195,161,.7); }
+  .choice.correct{ border-color:rgba(70,220,140,.9); background:rgba(70,220,140,.12); }
+  .choice.wrong{ border-color:rgba(255,90,90,.9); background:rgba(255,90,90,.12); }
+  #feedback{ white-space:pre-wrap; margin-top:12px; }
+  textarea{
+    width:100%; box-sizing:border-box; border-radius:10px;
+    border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.05);
+    color:var(--text); padding:10px; min-height:90px;
+  }
+  table{ width:100%; border-collapse:collapse; }
+  th,td{ border-bottom:1px solid rgba(255,255,255,.10); padding:10px 8px; vertical-align:top; text-align:left; }
+  th{ color:var(--muted); font-size:13px; }
+  .hidden{ display:none; }
+  .linkbtn{
+    background:transparent; border:1px solid transparent; color:var(--muted);
+    padding:6px 10px; border-radius:10px; cursor:pointer;
+  }
+  .linkbtn:hover{ border-color:rgba(255,255,255,.18); color:var(--text); }
+  .tag{ display:inline-block; font-size:12px; color:var(--muted);
+        border:1px solid rgba(255,255,255,.12); border-radius:999px;
+        padding:2px 8px; margin-right:6px; }
+</style>
+</head>
+<body>
+<div class="box">
+
+  <div id="viewStart">
+    <div class="top">
+      <div>
+        <h1>Lernquiz Deutschunterricht</h1>
+        <div class="muted">QUEST / FWFDDEQ1 / HS 2025</div>
+      </div>
+      <div>
+        <span class="pill" id="pillTotal">Fragen: —</span>
+        <span class="pill" id="pillDisputes">Disputes: —</span>
+      </div>
+    </div>
+
+    <div class="hr"></div>
+
+    <div class="muted" style="margin-bottom:6px;">Fragen pro Durchgang:</div>
+    <div style="margin-bottom:10px;">
+      <label style="margin-right:14px;"><input type="radio" name="count" value="10" checked> 10</label>
+      <label style="margin-right:14px;"><input type="radio" name="count" value="20"> 20</label>
+      <label><input type="radio" name="count" value="all"> alle</label>
+    </div>
+
+    <button class="okbtn" onclick="startQuiz()">Quiz starten</button>
+    <button onclick="openStats()">Lernstand nach Kapiteln</button>
+    <button onclick="openDisputes()">Angefochtene Fragen</button>
+
+    <div class="hr"></div>
+
+    <div class="muted">
+      Disputes werden lokal im Browser gespeichert. Export lädt eine CSV in deinen Downloads-Ordner.
+    </div>
+  </div>
+
+  <div id="viewQuiz" class="hidden">
+    <div class="top">
+      <div>
+        <span class="pill" id="pillProgress">—</span>
+        <span class="pill" id="pillMode">—</span>
+        <span class="pill" id="pillTopic">—</span>
+      </div>
+      <div>
+        <button class="linkbtn" onclick="backToStart()">Menü</button>
+      </div>
+    </div>
+
+    <div class="hr"></div>
+
+    <h2 id="qText">—</h2>
+    <div id="answers"></div>
+
+    <div style="margin-top:8px;">
+      <button class="okbtn" onclick="submitAnswer()" id="btnSubmit">Abgeben</button>
+      <button onclick="nextQuestion()" id="btnNext" disabled>Weiter</button>
+      <button class="danger" onclick="openFlag()">Anfechten / Unklar</button>
+    </div>
+
+    <div id="feedback" class="muted"></div>
+
+    <div id="flagBox" class="hidden" style="margin-top:14px; border:1px solid rgba(255,255,255,.12); border-radius:12px; padding:12px;">
+      <div style="margin-bottom:6px;"><b>Warum bist du nicht einverstanden?</b> (optional)</div>
+      <div class="muted" style="margin-bottom:10px;">Beispiel: „Im Skript steht …“, „Antwort X wäre auch plausibel, weil …“</div>
+      <textarea id="flagNote" placeholder="Notiz..."></textarea>
+      <div style="margin-top:10px;">
+        <button class="okbtn" onclick="saveFlag()">Speichern</button>
+        <button onclick="closeFlag()">Abbrechen</button>
+      </div>
+    </div>
+  </div>
+
+
+  <div id="viewStats" class="hidden">
+    <div class="top">
+      <div>
+        <h2 style="margin-bottom:4px;">Lernstand nach Kapiteln</h2>
+        <div class="muted">Kumulativ über alle Durchgänge</div>
+      </div>
+      <div>
+        <button class="danger" onclick="resetStats()">Statistik zurücksetzen</button>
+        <button class="linkbtn" onclick="backToStart()">Zurück</button>
+      </div>
+    </div>
+
+    <div class="hr"></div>
+
+    <div style="overflow:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Kapitel</th>
+            <th>Beantwortet</th>
+            <th>Richtig</th>
+            <th>Quote</th>
+          </tr>
+        </thead>
+        <tbody id="statsTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="viewDisputes" class="hidden">
+    <div class="top">
+      <div>
+        <h2 style="margin-bottom:4px;">Angefochtene Fragen</h2>
+        <div class="muted">Einträge lokal gespeichert • Export = CSV</div>
+      </div>
+      <div>
+        <button onclick="exportDisputesCSV()">Export (CSV)</button>
+      <button class="danger" onclick="resetDisputes()">Disputes löschen</button>
+        <button class="linkbtn" onclick="backToStart()">Zurück</button>
+      </div>
+    </div>
+
+    <div class="hr"></div>
+
+    <div class="muted" id="disputeSummary">—</div>
+
+    <div style="overflow:auto; margin-top:10px;">
+      <table>
+        <thead>
+          <tr>
+            <th>Frage</th>
+            <th>Deine Antwort</th>
+            <th>Korrekt</th>
+            <th>Notiz</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="disputeTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const QUESTIONS = [{"id": "FWFDDEQ1-001", "topic": "Schriftspracherwerb", "difficulty": 2, "question": "Wie erwerben Kinder Schrift im Anfangsunterricht grundlegend?", "choices": ["Durch Nachahmung korrekt geschriebener Wörter", "Durch aktives Konstruieren und Hypothesenbildung", "Durch frühes Auswendiglernen orthografischer Regeln", "Durch Abschreiben längerer Texte"], "correct": [1], "explanation": "Richtig, weil Kinder Schrift als System aktiv konstruieren und Hypothesen prüfen. Reine Nachahmung/Abschreiben erklärt den Entwicklungsprozess nicht."}, {"id": "FWFDDEQ1-002", "topic": "Schriftspracherwerb", "difficulty": 1, "question": "Welche Fähigkeit ist eine zentrale kognitive Voraussetzung für den Schriftspracherwerb?", "choices": ["Feinmotorische Perfektion", "Phonologische Bewusstheit", "Orthografisches Regelwissen", "Leseflüssigkeit"], "correct": [1], "explanation": "Richtig, weil phonologische Bewusstheit (Laute, Silben, Reime bewusst wahrnehmen) die Basis für Laut‑Schrift‑Zuordnung ist. Leseflüssigkeit ist eher ein Ergebnis des Leseerwerbs."}, {"id": "FWFDDEQ1-003", "topic": "Schriftspracherwerb", "difficulty": 2, "question": "Was kennzeichnet die alphabetische Phase des Schriftspracherwerbs (z. B. nach Frith/Valtin) am besten?", "choices": ["Schreiben nach Wortbildern (logografisch)", "Laut‑Buchstaben‑Zuordnung steht im Zentrum", "Regelbasierte Orthografie ist vollständig automatisiert", "Schreiben erfolgt primär über Zeichensetzung"], "correct": [1], "explanation": "Richtig, weil in der alphabetischen Phase PGK/GP-Korrespondenzen genutzt werden. Wortbild- und Regelautomatisierung gehören späteren Phasen."}, {"id": "FWFDDEQ1-004", "topic": "Schriftspracherwerb", "difficulty": 2, "question": "Warum sind Phasenmodelle (z. B. Frith, Valtin) für Lehrpersonen bedeutsam?", "choices": ["Sie erlauben feste Altersnormen", "Sie ersetzen individuelle Diagnostik", "Sie helfen, Schreibentwicklungen einzuordnen und Förderung abzuleiten", "Sie schreiben eine Methode verbindlich vor"], "correct": [2], "explanation": "Richtig, weil Modelle als diagnostische Raster dienen (Schreibproben einordnen → nächste Lernschritte planen). Sie sind keine starren Altersnormen."}, {"id": "FWFDDEQ1-005", "topic": "Schriftspracherwerb", "difficulty": 2, "question": "Warum ist die Silbe im Schriftspracherwerb didaktisch bedeutsam?", "choices": ["Sie ist eine rein schriftliche Einheit", "Sie ist rhythmisch und sprechmotorisch erfahrbar", "Sie ersetzt die Phonem‑Graphem‑Korrespondenz", "Sie ist nur für Fortgeschrittene relevant"], "correct": [1], "explanation": "Richtig, weil Silben rhythmisch/sprecherisch erfahrbar sind und beim Segmentieren/Automatisieren helfen. Sie ersetzen die PGK nicht, sondern stützen sie."}, {"id": "FWFDDEQ1-006", "topic": "Schriftspracherwerb", "difficulty": 3, "question": "Welche Aussage zum lautgetreuen Schreiben ist fachlich korrekt?", "choices": ["Es ist grundsätzlich zu vermeiden", "Es führt zwangsläufig zu schlechten Rechtschreibleistungen", "Es ist eine notwendige Entwicklungsphase, wenn begleitet", "Es ersetzt Orthografieunterricht"], "correct": [2], "explanation": "Richtig, weil lautgetreues Schreiben Hypothesenbildung ermöglicht, aber Übergang zur Regeltreue begleitet werden muss. Ohne Begleitung kann es zu Verfestigungen kommen."}, {"id": "FWFDDEQ1-007", "topic": "Schriftspracherwerb", "difficulty": 1, "question": "Welche Schrift gehört zu den logografischen Schriftsystemen?", "choices": ["Deutsch", "Japanisches Kana", "Chinesisch", "Finnisch"], "correct": [2], "explanation": "Richtig, weil logografische Systeme Zeichen für Wörter/Morpheme nutzen (z. B. chinesische Schriftzeichen). Kana ist silbisch, Deutsch alphabetisch."}, {"id": "FWFDDEQ1-008", "topic": "Rechtschreibung", "difficulty": 2, "question": "Wie wird Orthografie im Seminar verstanden?", "choices": ["Als Abbild der gesprochenen Sprache", "Als historisch gewachsenes Regelsystem", "Als Sammlung von Ausnahmen", "Als individuelles Schreibgefühl"], "correct": [1], "explanation": "Richtig, weil Orthografie eine normierte, historisch gewachsene und systematisierte Verschriftung ist. Sie ist nicht einfach „Schreib wie du sprichst“."}, {"id": "FWFDDEQ1-009", "topic": "Rechtschreibung", "difficulty": 2, "question": "Was unterscheidet Graphem und Graph?", "choices": ["Graphem = Buchstabe, Graph = Laut", "Graphem = bedeutungsunterscheidende Einheit, Graph = konkrete grafische Realisierung", "Beide Begriffe sind synonym", "Graph gehört zur Grammatik"], "correct": [1], "explanation": "Richtig, weil Grapheme funktionale Einheiten sind (<sch>), Graphen deren konkrete Form (Schriftbild). Laut/Phonem ist etwas anderes."}, {"id": "FWFDDEQ1-010", "topic": "Rechtschreibung", "difficulty": 2, "question": "Welche Prinzipien gehören zur deutschen Orthografie? (Mehrere richtig)", "choices": ["Lautprinzip", "Stammprinzip", "Silbenprinzip", "Grammatisches Prinzip"], "correct": [0, 1, 2, 3], "explanation": "Richtig sind alle vier: Laut‑, Stamm‑, Silben‑ und grammatisches Prinzip strukturieren das deutsche Schriftsystem. Einseitiges Lautieren erklärt nur den Kernbereich."}, {"id": "FWFDDEQ1-011", "topic": "Rechtschreibung", "difficulty": 3, "question": "Warum wird das klassische Diktat als Bewertungsinstrument kritisch gesehen?", "choices": ["Es misst oft Tempo/Konzentration/Hörverstehen mit, nicht nur Orthografie", "Es liefert immer faire, kompetenzorientierte Noten", "Es eignet sich besonders gut zur Diagnose von Fehlermustern", "Es macht Orthografieunterricht überflüssig"], "correct": [0], "explanation": "Richtig, weil Diktate viele Nebeneinflüsse messen. Für Diagnose/Förderplanung sind Verfahren mit Fehlermuster‑Bezug und Lernzuwachs geeigneter."}, {"id": "FWFDDEQ1-012", "topic": "Rechtschreibung", "difficulty": 2, "question": "Was bedeutet lernorientierte Korrektur im Rechtschreibunterricht?", "choices": ["Vollkorrektur aller Fehler durch die Lehrperson", "Fehler ignorieren, um Motivation zu schützen", "Fehlermuster erkennen, gewichten und daraus Förderziele ableiten", "Nur richtige Wörter anstreichen"], "correct": [2], "explanation": "Richtig, weil Fehler als Lernfenster genutzt werden: Muster erkennen, Wichtiges priorisieren, passende Übungen planen. Vollkorrektur verhindert oft Selbststeuerung."}, {"id": "FWFDDEQ1-013", "topic": "Handschrift", "difficulty": 2, "question": "Welches Ziel verfolgt die Deutschschweizer Basisschrift primär?", "choices": ["Normiertes Schönschreiben", "Ergonomie, Geläufigkeit und individuelle Handschriftentwicklung", "Ausschliesslich verbundene Schrift für alle", "Ausschliesslich Tastaturschreiben"], "correct": [1], "explanation": "Richtig, weil Basisschrift die motorische Ökonomie und persönliche, leserliche Schrift unterstützt. Normschönschrift ist nicht das Ziel."}, {"id": "FWFDDEQ1-014", "topic": "Lesen", "difficulty": 2, "question": "Warum ist Leseflüssigkeit zentral für Textverstehen?", "choices": ["Sie ersetzt Wortschatz und Vorwissen", "Sie entlastet das Arbeitsgedächtnis, weil Dekodieren automatisiert wird", "Sie wirkt nur auf Motivation, nicht auf Verstehen", "Sie ist nur im Kindergarten relevant"], "correct": [1], "explanation": "Richtig, weil Automatisierung Ressourcen für Kohärenzbildung/Inferenzen freisetzt. Tempo allein oder Motivation allein genügt nicht."}, {"id": "FWFDDEQ1-015", "topic": "Lesen", "difficulty": 2, "question": "Welche Merkmale gehören zur Leseflüssigkeit? (Mehrere richtig)", "choices": ["Genauigkeit", "Automatisierung", "Prosodie", "Textinterpretation"], "correct": [0, 1, 2], "explanation": "Richtig sind Genauigkeit, Automatisierung/Tempo und Prosodie. Interpretation gehört zu höheren Verstehensleistungen, nicht zur basalen Flüssigkeit."}, {"id": "FWFDDEQ1-016", "topic": "Sprachreflexion", "difficulty": 2, "question": "Was beschreibt Sprachreflexion am treffendsten?", "choices": ["Auswendiglernen von Grammatiktabellen", "Bewusstes Beobachten, Vergleichen und Erklären sprachlicher Muster", "Nur korrektes Schreiben ohne Begründungen", "Ausschliesslich mündliche Kommunikation"], "correct": [1], "explanation": "Richtig, weil Sprachreflexion implizites Können mit explizitem Nachdenken verbindet. Es geht nicht primär um Terminologie, sondern um Muster/Begründungen."}, {"id": "FWFDDEQ1-017", "topic": "Grammatik", "difficulty": 2, "question": "Welche Ebenen werden als zentrale Bereiche der Grammatik genannt? (Mehrere richtig)", "choices": ["Morphologie", "Syntax", "Semantik/Pragmatik", "Phonetik als Orthografieprinzip"], "correct": [0, 1, 2], "explanation": "Richtig sind Morphologie, Syntax sowie Semantik/Pragmatik. Phonetik ist Lautlehre, nicht die zentrale grammatische Ebene."}, {"id": "FWFDDEQ1-018", "topic": "Schreiben", "difficulty": 2, "question": "Welche Teilprozesse nennt das Schreibprozessmodell (Hayes & Flower) typischerweise?", "choices": ["Planen – Formulieren – Überarbeiten", "Abschreiben – Korrigieren – Benoten", "Lesen – Markieren – Auswendiglernen", "Sprechen – Zuhören – Nachsprechen"], "correct": [0], "explanation": "Richtig, weil Schreiben als rekursiver Prozess aus Planen, Formulieren und Überarbeiten verstanden wird. Es ist nicht linear und nicht nur Korrektur."}, {"id": "FWFDDEQ1-019", "topic": "Schriftspracherwerb", "difficulty": 2, "question": "Welche Rolle spielt die Silbe im Schriftspracherwerb laut Stoff am ehesten?", "choices": ["Rein schriftliche Einheit ohne Bezug zum Sprechen", "Sprechmotorische Grundeinheit und Unterstützung für Rhythmus/Gliederung", "Sie ersetzt die Graphem‑Phonem‑Korrespondenz", "Nur für fortgeschrittene Leser*innen relevant"], "correct": [1], "explanation": "Richtig, weil Silben rhythmisch/sprecherisch zugänglich sind und Segmentierung stützen. Sie ersetzen PGK nicht."}, {"id": "FWFDDEQ1-020", "topic": "Schriftspracherwerb", "difficulty": 2, "question": "Welche Aussage trifft auf die phonologische Bewusstheit zu?", "choices": ["Sie meint Wortartenwissen", "Sie umfasst das Erkennen/Manipulieren von Silben, Reimen und Lauten", "Sie ist identisch mit Rechtschreibregeln", "Sie entsteht erst nach sicherer Orthografie"], "correct": [1], "explanation": "Richtig, weil phonologische Bewusstheit die Aufmerksamkeit auf lautliche Einheiten lenkt. Wortarten/Orthografieregeln sind andere Ebenen."}, {"id": "FWFDDEQ1-021", "topic": "Schriftspracherwerb", "difficulty": 2, "question": "Welche Aussage beschreibt den Wert von Dialekt im Anfangsunterricht am besten?", "choices": ["Dialekt verhindert Standardsprachlernen", "Dialekt ist eine Ressource für Sprachzugang und Identität", "Dialekt sollte vollständig unterdrückt werden", "Dialekt ist nur für Aussprachetraining relevant"], "correct": [1], "explanation": "Richtig, weil Dialekt als sprachliche Ressource anerkannt wird. Unterdrückung kann Motivation und Sprachbewusstheit schwächen."}, {"id": "FWFDDEQ1-022", "topic": "Schriftspracherwerb", "difficulty": 3, "question": "Welche didaktische Konsequenz folgt aus „Kinder konstruieren Schrift aktiv“ am ehesten?", "choices": ["Fehler konsequent vermeiden lassen", "Hypothesen zulassen und gezielt in Richtung Regeltreue weiterentwickeln", "Nur Abschreibübungen einsetzen", "Regeln erst sehr spät thematisieren"], "correct": [1], "explanation": "Richtig, weil Entwicklungsfehler Hinweise auf Hypothesen sind. Unterricht begleitet und steuert den Übergang zu Regeln, statt nur zu verbieten."}, {"id": "FWFDDEQ1-023", "topic": "Rechtschreibung", "difficulty": 2, "question": "Welche Aussage beschreibt das Lautprinzip am treffendsten?", "choices": ["Gleiche Morpheme gleich schreiben", "Schreibungen orientieren sich an Laut‑Buchstaben‑Zuordnung (PGK) im Kernbereich", "Gross‑/Kleinschreibung regeln", "Getrennt‑/Zusammenschreibung regeln"], "correct": [1], "explanation": "Richtig, weil das Lautprinzip die Basis der PGK im Kernbereich ist. Stamm‑ und grammatisches Prinzip erklären andere Phänomene."}, {"id": "FWFDDEQ1-024", "topic": "Rechtschreibung", "difficulty": 2, "question": "Welche Schreibregel lässt sich am besten über das Silbenprinzip erklären?", "choices": ["Mitte (tt) nach kurzem Vokal", "Wald – Wälder", "Häuser (äu) wegen Stamm", "Nomen gross schreiben"], "correct": [0], "explanation": "Richtig, weil Doppelkonsonanz oft Silbenstruktur/kurzer Vokal markiert. Wald–Wälder ist Stammprinzip, Grossschreibung grammatisch."}, {"id": "FWFDDEQ1-025", "topic": "Rechtschreibung", "difficulty": 3, "question": "Welche Aussage passt am besten zur Idee „Orthografie hat Kern und Peripherie“?", "choices": ["Alle Schreibungen sind gleich regelhaft", "Es gibt einen regelhaften Kern und Randbereiche mit Ausnahmen (z. B. Fremdwörter)", "Ausnahmen sind zufällig verteilt", "Peripherie bedeutet: frei wählbare Schreibung"], "correct": [1], "explanation": "Richtig, weil das System einen Kernbereich stabiler Regeln hat, daneben Ausnahmen/Peripherie. Das ist keine Beliebigkeit."}, {"id": "FWFDDEQ1-026", "topic": "Rechtschreibung", "difficulty": 2, "question": "Welche Kompetenzdimension umfasst das strategische Korrigieren (z. B. Wörterbuch/Regelproben)?", "choices": ["Orthografische Verschriftungskompetenz", "Reflexionskompetenz", "Korrekturkompetenz", "Lesekompetenz"], "correct": [2], "explanation": "Richtig, weil Korrekturkompetenz den bewussten Umgang mit Fehlern/Strategien meint. Reflexionskompetenz ist Regelwissen/Begründen."}, {"id": "FWFDDEQ1-027", "topic": "Handschrift", "difficulty": 2, "question": "Warum ist Handschrifttraining didaktisch sinnvoll?", "choices": ["Weil es primär Schönheit steigert", "Weil Automatisierung Motorik entlastet und Schreiben/Orthografie unterstützt", "Weil Tippen verboten ist", "Weil es Lesestrategien ersetzt"], "correct": [1], "explanation": "Richtig, weil automatisierte Motorik Arbeitsgedächtnis entlastet. Es geht nicht um Schönschrift, sondern Funktionalität/Flüssigkeit."}, {"id": "FWFDDEQ1-028", "topic": "Lesen", "difficulty": 2, "question": "Welche Ebene gehört zum Mehrebenenmodell des Lesens nach Rosebrock & Nix?", "choices": ["Prozessebene", "Orthografieebene", "Phonetikebene", "Rechtschreibeebene"], "correct": [0], "explanation": "Richtig, weil das Modell Prozessebene, Subjekt- und soziale Ebene unterscheidet. Orthografie ist kein eigenes Modellniveau."}, {"id": "FWFDDEQ1-029", "topic": "Lesen", "difficulty": 3, "question": "Welche Aussage beschreibt „Instruktionsniveau“ bei Textschwierigkeit korrekt?", "choices": ["Zu schwierig, führt zu Abbruch", "So leicht, dass keine Unterstützung nötig ist", "Leicht überfordernd, mit Unterstützung gut bewältigbar", "Beliebig, abhängig von Motivation"], "correct": [2], "explanation": "Richtig, weil Instruktionsniveau das optimale Förderniveau ist: Herausforderung + Unterstützung. Frustrationsniveau überfordert."}, {"id": "FWFDDEQ1-030", "topic": "Lesen", "difficulty": 2, "question": "Welche Diagnose passt am besten zur schnellen Erfassung von Leseflüssigkeit im Unterricht?", "choices": ["Freies Gespräch über den Text", "1‑Minuten‑Leseprobe", "Schreiben eines Aufsatzes", "Diktat"], "correct": [1], "explanation": "Richtig, weil die 1‑Minuten‑Leseprobe Tempo/Genauigkeit standardnah erfasst. Gespräche erfassen eher Verstehen/Motivation."}, {"id": "FWFDDEQ1-031", "topic": "Lesen", "difficulty": 2, "question": "Welche Aussage zu Lautleseverfahren ist korrekt?", "choices": ["Sie sind unstrukturiertes Viellesen", "Sie sind strukturierte, begleitete und wiederholte Leseformen", "Sie wirken nur auf Motivation", "Sie sind nur für starke Leser*innen geeignet"], "correct": [1], "explanation": "Richtig, weil Lautleseverfahren strukturiert wiederholen und Feedback geben. Gerade schwache Leser profitieren."}, {"id": "FWFDDEQ1-032", "topic": "Lesen", "difficulty": 3, "question": "Was ist nach Kintsch die „Textbasis“ am ehesten?", "choices": ["Wortlaut/Originalformulierung", "Sinngemässe Repräsentation und lokale Verknüpfungen", "Mentales Modell der Situation durch Inferenzen", "Textsortenwissen"], "correct": [1], "explanation": "Richtig, weil Textbasis die sinngemässe Bedeutung + lokale Kohärenz abbildet. Situationsmodell geht darüber hinaus."}, {"id": "FWFDDEQ1-033", "topic": "Sprachreflexion", "difficulty": 2, "question": "Was ist das zentrale Ziel sprachreflexiven Unterrichts?", "choices": ["Fachbegriffe abprüfen", "Muster erkennen, vergleichen, erklären und bewusst anwenden", "Nur richtig sprechen", "Nur richtig schreiben"], "correct": [1], "explanation": "Richtig, weil Sprachreflexion Bewusstheit und begründetes Handeln fördert. Terminologie ist Mittel, nicht Ziel."}, {"id": "FWFDDEQ1-034", "topic": "Grammatik", "difficulty": 2, "question": "Welche Probe hilft am ehesten, Satzglieder sichtbar zu machen?", "choices": ["Verschiebeprobe", "Reimprobe", "Lautprobe", "Silbenprobe"], "correct": [0], "explanation": "Richtig, weil Verschieben zeigt, welche Wörter gemeinsam beweglich sind (Satzglied). Reim/Silbe betreffen Lautstruktur."}, {"id": "FWFDDEQ1-035", "topic": "Grammatik", "difficulty": 2, "question": "Welche Aussage zur Flexion ist korrekt?", "choices": ["Flexion betrifft nur Verben", "Flexion ist Formänderung zur Kennzeichnung grammatischer Funktionen", "Flexion ist Wortbildung", "Flexion ist Zeichensetzung"], "correct": [1], "explanation": "Richtig, weil Flexion Kasus/Tempus/Person etc. markiert (konjugieren, deklinieren, steigern). Wortbildung ist etwas anderes."}, {"id": "FWFDDEQ1-036", "topic": "Schreiben", "difficulty": 2, "question": "Was bedeutet der Paradigmenwechsel vom Produkt zum Prozess im Schreibunterricht?", "choices": ["Nur Endprodukte zählen", "Schreiben wird als rekursiver Prozess begleitet (Planen–Formulieren–Überarbeiten)", "Überarbeiten wird vermieden", "Bewertung entfällt"], "correct": [1], "explanation": "Richtig, weil moderne Didaktik den Prozess sichtbar macht und unterstützt. Produkt bleibt wichtig, aber entsteht über Prozessarbeit."}, {"id": "FWFDDEQ1-037", "topic": "Schreiben", "difficulty": 3, "question": "Welche Aussage beschreibt „Schreiben als soziale Praxis“ am treffendsten?", "choices": ["Schreiben ist nur Leistungsnachweis", "Schreiben wird in soziale Kontexte mit realen Adressaten eingebettet", "Schreiben ist ausschliesslich individuell", "Schreiben ist primär Handschrifttraining"], "correct": [1], "explanation": "Richtig, weil Sinn entsteht durch Wirkung/Adressaten und Rückmeldungen. Das stabilisiert Motivation und macht Überarbeitung funktional."}, {"id": "FWFDDEQ1-038", "topic": "Schreiben", "difficulty": 2, "question": "Welche Aussage zu Textsortenwissen ist korrekt?", "choices": ["Textsorten sind starre Formschablonen", "Textsorten sind gesellschaftlich geteilte Handlungsmuster mit Funktion/Struktur", "Textsorten sind nur für Bewertung wichtig", "Textsorten sind unabhängig von Adressaten"], "correct": [1], "explanation": "Richtig, weil Textsorten Erwartungen an Funktion, Aufbau und Sprache steuern. Sie sind nicht nur formale Schablonen."}, {"id": "FWFDDEQ1-039", "topic": "Schreiben", "difficulty": 2, "question": "Welche Strategie ist eine umfassende Prozessstrategie für komplexe Schreibaufgaben?", "choices": ["EPA", "PIRSCH+", "LIX", "RATTE"], "correct": [1], "explanation": "Richtig, weil PIRSCH+ den ganzen Prozess inkl. Feedback abbildet. EPA ist eine kompakte Grundstrategie, LIX/RATTE sind Lesbarkeitswerkzeuge."}, {"id": "FWFDDEQ1-040", "topic": "Schreiben", "difficulty": 2, "question": "Warum ist Feedback im Schreibunterricht besonders lernwirksam?", "choices": ["Weil es nur Fehler zählt", "Weil es weitere Überarbeitungsschritte steuert (prozessbezogen)", "Weil es Benotung ersetzt", "Weil es Texte verkürzt"], "correct": [1], "explanation": "Richtig, weil lernwirksames Feedback anschlussfähig zeigt, was als Nächstes zu tun ist. Reine Fehlerzählung ist weniger lernförderlich."}, {"id": "FWFDDEQ1-041", "topic": "Schriftspracherwerb", "difficulty": 2, "question": "Was unterscheidet Phonem und Allophon?", "choices": ["Phonem = Buchstabe, Allophon = Laut", "Phonem = bedeutungsunterscheidende Lauteinheit, Allophon = Lautvariante ohne Bedeutungsunterschied", "Phonem = Silbe, Allophon = Morphem", "Beide Begriffe sind synonym"], "correct": [1], "explanation": "Richtig, weil Phoneme Bedeutungsunterschiede tragen, Allophone Varianten desselben Phonems sind. Buchstaben/Grapheme sind Schrift, nicht Laut."}, {"id": "FWFDDEQ1-042", "topic": "Schriftspracherwerb", "difficulty": 2, "question": "Warum ist das deutsche Schriftsystem nicht eindeutig lautgetreu?", "choices": ["Weil Dialekt die Standardsprache ersetzt", "Weil Orthografie zusätzlich durch mehrere Prinzipien historisch gesteuert wird", "Weil es keine Buchstaben für Vokale gibt", "Weil Silben im Deutschen nicht vorkommen"], "correct": [1], "explanation": "Richtig, weil neben Lautprinzip auch Stamm‑, Silben‑ und grammatisches Prinzip wirken. Das macht einfache 1:1‑Zuordnung unmöglich."}, {"id": "FWFDDEQ1-043", "topic": "Schriftspracherwerb", "difficulty": 2, "question": "Welche Aussage zu Schriftsystemen ist korrekt?", "choices": ["Alphabetschriften repräsentieren ganze Wörter", "Silbenschriften repräsentieren Silben", "Logografische Schriften sind immer lautorientiert", "Deutsch ist eine Silbenschrift"], "correct": [1], "explanation": "Richtig, weil Silbenschriften Zeichen für Silben nutzen (z. B. Kana). Deutsch ist alphabetisch, Logografien repräsentieren oft Morpheme/Wörter."}, {"id": "FWFDDEQ1-044", "topic": "Schriftspracherwerb", "difficulty": 3, "question": "Worin liegt der didaktische Unterschied zwischen PGK-orientiertem (analytisch-synthetischem) und silbenorientiertem Zugang am ehesten?", "choices": ["PGK-orientiert arbeitet ausschliesslich mit Wortbildern; silbenorientiert mit Regeln", "PGK-orientiert fokussiert Laut‑Buchstaben‑Zuordnung; silbenorientiert nutzt Silbenstruktur als Stütze für Gliederung/Automatisierung", "Beide sind identisch", "Silbenorientierung ersetzt Laut-Buchstaben-Zuordnung"], "correct": [1], "explanation": "Richtig, weil PGK-Zugang die Zuordnung systematisiert, Silbenorientierung zusätzlich rhythmische/strukturierende Hilfen bietet. Silben ersetzen PGK nicht."}, {"id": "FWFDDEQ1-045", "topic": "Schriftspracherwerb", "difficulty": 2, "question": "Welche kognitive Voraussetzung ist im Stoff zusätzlich zur phonologischen Bewusstheit explizit genannt?", "choices": ["Wortkonzept (Wortgrenzen erkennen)", "Perfekte Handschrift", "Textsortenwissen", "Syntaxwissen auf Oberstufenniveau"], "correct": [0], "explanation": "Richtig, weil Wortkonzept (Sprache besteht aus einzelnen Wörtern) die Segmentierung unterstützt. Handschrift/Textsortenwissen sind andere Bereiche."}, {"id": "FWFDDEQ1-046", "topic": "Schriftspracherwerb", "difficulty": 2, "question": "Welche Aussage beschreibt „Schreiben ohne Stift“ (Medialität) am ehesten?", "choices": ["Schreiben ist nur motorisch", "Schreiben kann vor Buchstabenbeherrschung in verschiedenen Medien stattfinden (Kritzeln, Tastatur etc.)", "Schreiben beginnt erst mit Schönschrift", "Tastaturlernen ersetzt Schriftspracherwerb"], "correct": [1], "explanation": "Richtig, weil Schreiben auch als symbolische Praxis mit Medien/Materialität verstanden wird. Frühformen sind Teil des Entwicklungswegs."}, {"id": "FWFDDEQ1-047", "topic": "Schriftspracherwerb", "difficulty": 3, "question": "Welche Aussage zur Rolle der Lehrperson beim Übergang zur Regeltreue ist korrekt?", "choices": ["Lehrpersonen sollen nicht eingreifen", "Lehrpersonen steuern den Übergang aktiv durch Rückmeldungen, Regelarbeit und Aufgabenwahl", "Lehrpersonen sollen nur benoten", "Regeltreue entsteht automatisch durch Viellesen"], "correct": [1], "explanation": "Richtig, weil der Übergang zur Orthografie Anleitung/Scaffolding braucht. „Automatisch“ ist zu unsicher – besonders für schwächere Lernende."}, {"id": "FWFDDEQ1-048", "topic": "Schriftspracherwerb", "difficulty": 2, "question": "Welche Aussage zur Artikulation (Vokale/Konsonanten) passt am besten zum Lernziel?", "choices": ["Artikulation ist für Schrift irrelevant", "Artikulation hilft, Lautbildung zu verstehen und Lautbewusstheit zu unterstützen", "Artikulation betrifft nur Dialekt", "Artikulation ersetzt PGK"], "correct": [1], "explanation": "Richtig, weil Lautbildung verstehen (Artikulation) phonologische Bewusstheit/PGK stützen kann. Es ersetzt keine Schriftprinzipien, unterstützt aber Verständnis."}, {"id": "FWFDDEQ1-049", "topic": "Rechtschreibung", "difficulty": 2, "question": "Was bedeutet, Orthografie sei „leserorientiert“?", "choices": ["Schreibung richtet sich nach individueller Vorliebe", "Schreibung dient Verständlichkeit, Einheitlichkeit und Lesbarkeit", "Schreibung soll möglichst kurz sein", "Schreibung soll nur der Aussprache folgen"], "correct": [1], "explanation": "Richtig, weil Orthografie Kommunikation für Leser*innen absichert. Reine Ausspracheorientierung wäre im Deutschen oft mehrdeutig."}, {"id": "FWFDDEQ1-050", "topic": "Rechtschreibung", "difficulty": 2, "question": "Welche Zuordnung ist korrekt?", "choices": ["Grossschreibung → Lautprinzip", "Wald – Wälder → Stammprinzip", "Doppelkonsonanz → grammatisches Prinzip", "Getrennt-/Zusammenschreibung → Silbenprinzip"], "correct": [1], "explanation": "Richtig, weil Stammkonstanz Morpheme stabil hält. Gross-/Getrenntschreibung sind grammatisch/syntaktisch, Doppelkonsonanz eher silbisch."}, {"id": "FWFDDEQ1-051", "topic": "Rechtschreibung", "difficulty": 3, "question": "Was erklärt die Unterscheidung Kernbereich vs. Peripherie für den Unterricht am ehesten?", "choices": ["Ausnahmen zuerst üben", "Kernregeln priorisieren, Ausnahmen später gezielt behandeln", "Regeln vermeiden", "Alles gleich gewichten"], "correct": [1], "explanation": "Richtig, weil Unterricht am regelhaften Kern aufbaut und Peripherie/Ausnahmen später systematisch ergänzt. Sonst wird Lernen unnötig schwer."}, {"id": "FWFDDEQ1-052", "topic": "Rechtschreibung", "difficulty": 2, "question": "Was beschreibt das Zwei-Wege-Modell des Wortschreibens?", "choices": ["Nur lautorientiertes Schreiben", "Lexikalischer (direkter) und phonologischer (indirekter) Weg wirken zusammen", "Nur Wörterbucharbeit", "Nur Regeltraining"], "correct": [1], "explanation": "Richtig, weil beide Wege parallel genutzt werden können: lautanalytisch und über gespeicherte Wortschreibungen. Unterricht soll beide Wege anregen."}, {"id": "FWFDDEQ1-053", "topic": "Rechtschreibung", "difficulty": 2, "question": "Welche Aussage trifft auf „Leseerfahrung“ im Zusammenhang mit Wortschreibwissen zu?", "choices": ["Leseerfahrung ist irrelevant", "Leseerfahrung unterstützt den Aufbau lexikalischer Wortbilder", "Leseerfahrung ersetzt Regelwissen vollständig", "Leseerfahrung ist nur für Rechtschreibung unwichtig"], "correct": [1], "explanation": "Richtig, weil häufiges Lesen gespeicherte Wortbilder stärkt (lexikalischer Weg). Ohne Regelarbeit/Feedback reicht das aber nicht für alle Fälle."}, {"id": "FWFDDEQ1-054", "topic": "Rechtschreibung", "difficulty": 2, "question": "Welche Lernwortkategorie passt zu Wörtern, deren Schreibung nicht zuverlässig ableitbar ist?", "choices": ["Nachsprechwörter", "Regelwörter", "Lernwörter", "Silbenwörter"], "correct": [2], "explanation": "Richtig, weil Lernwörter memoriert werden müssen (keine einfache Ableitung). Regelwörter lassen sich über Prinzipien erklären."}, {"id": "FWFDDEQ1-055", "topic": "Rechtschreibung", "difficulty": 3, "question": "Was ist bei lernorientierter Rechtschreibkorrektur der zentrale Schritt nach dem Erkennen von Fehlern?", "choices": ["Fehler zählen und Note setzen", "Fehler gewichten und Förderziele ableiten", "Fehler ignorieren", "Text neu schreiben lassen ohne Rückmeldung"], "correct": [1], "explanation": "Richtig, weil Gewichtung Prioritäten schafft (Kernfehler zuerst) und daraus Übungen/Strategien folgen. Reines Zählen hilft kaum."}, {"id": "FWFDDEQ1-056", "topic": "Rechtschreibung", "difficulty": 2, "question": "Welche Aussage zur Vollkorrektur ist aus lernorientierter Perspektive am ehesten zutreffend?", "choices": ["Vollkorrektur fördert immer Selbstständigkeit", "Vollkorrektur kann Überforderung erzeugen und Lernfokus verwässern", "Vollkorrektur ist die einzige faire Feedbackform", "Vollkorrektur ist im LP21 vorgeschrieben"], "correct": [1], "explanation": "Richtig, weil zu viele Markierungen Lernende überfordern können; gezielte, priorisierte Rückmeldung ist oft lernwirksamer."}, {"id": "FWFDDEQ1-057", "topic": "Rechtschreibung", "difficulty": 2, "question": "Welche Aussage zu „expliziter Regelvermittlung“ ist korrekt?", "choices": ["Sie wirkt nur bei sehr starken Lernenden", "Kurze, regelmässige Sequenzen und Begründungen fördern nachhaltiges Lernen", "Sie verhindert Automatisierung", "Sie ersetzt Schreibanlässe"], "correct": [1], "explanation": "Richtig, weil explizite Mini‑Inputs mit Wiederholung und Begründungen nachhaltig sind. Sie ergänzen, nicht ersetzen, Schreiben im Kontext."}, {"id": "FWFDDEQ1-058", "topic": "Rechtschreibung", "difficulty": 2, "question": "Welche Zuordnung passt am besten zu „Reflexionskompetenz“?", "choices": ["Automatisiertes Schreiben ohne Nachdenken", "Regeln/Schreibentscheidungen begründen und sprachlich fassen", "Nur Wörterbuch benutzen", "Nur Fehler markieren"], "correct": [1], "explanation": "Richtig, weil Reflexionskompetenz das bewusste Nachdenken/Begründen meint. Wörterbuchnutzung gehört eher zur Korrekturkompetenz."}, {"id": "FWFDDEQ1-059", "topic": "Rechtschreibung", "difficulty": 3, "question": "Welche Aussage beschreibt eine kompetenzorientierte Beurteilung gegenüber dem klassischen Diktat?", "choices": ["Fehlerquote = Note", "Lernzuwachs und Fehlermuster werden berücksichtigt", "Nur Tempo zählt", "Nur Ausnahmen werden geprüft"], "correct": [1], "explanation": "Richtig, weil kompetenzorientierte Verfahren Entwicklung, Muster und Strategien berücksichtigen. Diktate vermischen viele Einflüsse."}, {"id": "FWFDDEQ1-060", "topic": "Rechtschreibung", "difficulty": 2, "question": "Welche Aussage trifft auf die Verortung von Rechtschreiben im Lehrplan 21 am ehesten zu?", "choices": ["Rechtschreiben ist vollständig vom Schreiben getrennt", "Rechtschreiben ist in Textproduktion integriert; isolierte Übungen unterstützen", "Rechtschreiben ist nur im Zyklus 3 relevant", "Rechtschreiben wird nicht erwähnt"], "correct": [1], "explanation": "Richtig, weil Rechtschreiben als Teil von Textproduktion verstanden wird; Regeltraining hat unterstützende Funktion, ist aber nicht Selbstzweck."}, {"id": "FWFDDEQ1-061", "topic": "Handschrift", "difficulty": 2, "question": "Was ist ein zentrales Qualitätskriterium für eine Schulschrift im aktuellen Verständnis?", "choices": ["Möglichst dekorativ", "Leserlich, geläufig und funktional", "Für alle identisch", "Möglichst stark verbunden"], "correct": [1], "explanation": "Richtig, weil Funktionalität (Lesbarkeit/Flüssigkeit) im Vordergrund steht. Identische Normschrift ist nicht Ziel der Basisschrift-Logik."}, {"id": "FWFDDEQ1-062", "topic": "Handschrift", "difficulty": 2, "question": "Welche Aussage beschreibt den Zusammenhang Motorik – Kognition am besten?", "choices": ["Motorik hat keinen Einfluss auf Schreiben", "Automatisierte Schreibbewegungen entlasten das Arbeitsgedächtnis", "Motorik ersetzt Orthografie", "Motorik betrifft nur linkshändige Kinder"], "correct": [1], "explanation": "Richtig, weil Automatisierung Ressourcen freisetzt, die für Planung/Formulierung/Orthografie genutzt werden können. Es ersetzt Orthografie nicht."}, {"id": "FWFDDEQ1-063", "topic": "Handschrift", "difficulty": 2, "question": "Welche Unterrichtsprinzipien gelten für wirksames Handschrifttraining?", "choices": ["Selten, aber sehr lange üben", "Kurze, regelmässige Übungssequenzen mit expliziter Anleitung", "Nur Abschreiben ganzer Texte", "Nur Bewertung ohne Rückmeldung"], "correct": [1], "explanation": "Richtig, weil Regelmässigkeit + klare Bewegungsanleitung Automatisierung fördern. Lange, seltene Einheiten sind weniger effektiv."}, {"id": "FWFDDEQ1-064", "topic": "Handschrift", "difficulty": 3, "question": "Welche Rolle ist für die Lehrperson in der Handschriftvermittlung fachlich am passendsten?", "choices": ["Kontrollierend und benoten", "Diagnostisch beobachten, individuell unterstützen, schrittweise einführen", "Nicht einmischen, Kinder finden das selbst", "Nur Arbeitsblätter austeilen"], "correct": [1], "explanation": "Richtig, weil die Lehrperson Entwicklung beobachtet, Muster erkennt und gezielt unterstützt. Reines Nicht‑Eingreifen benachteiligt schwächere Kinder."}, {"id": "FWFDDEQ1-065", "topic": "Handschrift", "difficulty": 2, "question": "Warum bleibt Handschrift im digitalen Kontext bedeutsam?", "choices": ["Weil Tastaturen verboten sind", "Weil Handschrift Denken, Strukturieren und Erinnern unterstützen kann", "Weil sie immer schneller ist", "Weil sie Orthografie ersetzt"], "correct": [1], "explanation": "Richtig, weil Handschrift andere kognitive/neurale Prozesse anregen kann und als Kulturtechnik bleibt. Sie ersetzt digitale Kompetenzen nicht."}, {"id": "FWFDDEQ1-066", "topic": "Handschrift", "difficulty": 1, "question": "Welcher Fokus wird im LP21 zur Handschrift betont?", "choices": ["Formschönheit", "Geläufigkeit/Lesbarkeit und Entwicklung einer persönlichen Handschrift", "Kalligrafie", "Ausschliesslich verbundene Schrift"], "correct": [1], "explanation": "Richtig, weil der LP21 Funktionalität (leserlich, geläufig) und persönliche Entwicklung betont, nicht Schönschrift."}, {"id": "FWFDDEQ1-067", "topic": "Lesen", "difficulty": 2, "question": "Was sind basale (hierarchieniedrige) Leseprozesse?", "choices": ["Inferenzen und Textbewertung", "Worterkennung/Dekodieren und Satzverstehen auf grundlegender Ebene", "Anschlusskommunikation", "Textsortenkritik"], "correct": [1], "explanation": "Richtig, weil basale Prozesse das technische Lesen (Wort/Satz) sichern. Ohne Automatisierung sind höhere Verstehensprozesse erschwert."}, {"id": "FWFDDEQ1-068", "topic": "Lesen", "difficulty": 3, "question": "Welche Aussage beschreibt hierarchiehohe Leseprozesse am treffendsten?", "choices": ["Nur laut lesen", "Globale Kohärenz, Inferenzen und Situationsmodell aufbauen", "Nur Buchstaben erkennen", "Nur Lesegeschwindigkeit steigern"], "correct": [1], "explanation": "Richtig, weil hierarchiehohe Prozesse Sinnzusammenhänge herstellen und bewerten. Buchstaben/Wortlesen sind basale Prozesse."}, {"id": "FWFDDEQ1-069", "topic": "Lesen", "difficulty": 2, "question": "Welche Ebene gehört zum Mehrebenenmodell nach Rosebrock & Nix?", "choices": ["Prozessebene", "Orthografieebene", "Zeichensetzungsebene", "Motorikebene"], "correct": [0], "explanation": "Richtig, weil das Modell Prozessebene, Subjektebene und soziale Ebene unterscheidet. Orthografie/Motorik sind keine eigenen Ebenen darin."}, {"id": "FWFDDEQ1-070", "topic": "Lesen", "difficulty": 2, "question": "Was meint lokale Kohärenz?", "choices": ["Roter Faden des ganzen Textes", "Verknüpfung von Informationen zwischen benachbarten Sätzen/Abschnitten", "Textsortenwissen", "Lesemotivation"], "correct": [1], "explanation": "Richtig, weil lokale Kohärenz Satz‑zu‑Satz‑Verknüpfungen meint. Globaler roter Faden ist globale Kohärenz."}, {"id": "FWFDDEQ1-071", "topic": "Lesen", "difficulty": 2, "question": "Was bezeichnet globale Kohärenz am ehesten?", "choices": ["Zusammenhang einzelner Wörter", "Übergreifender Sinnzusammenhang/roter Faden des Textes", "Fehlerzahl", "Lesegeschwindigkeit"], "correct": [1], "explanation": "Richtig, weil globale Kohärenz die Makrostruktur und den roten Faden betrifft. Wörter/Satzdetails sind Mikroebene."}, {"id": "FWFDDEQ1-072", "topic": "Lesen", "difficulty": 2, "question": "Was ist eine Inferenz?", "choices": ["Lautieren einzelner Wörter", "Schlussfolgerung, die nicht explizit im Text steht, aber zum Verstehen nötig ist", "Wiederholung eines Satzes", "Unterstreichen von Schlüsselwörtern"], "correct": [1], "explanation": "Richtig, weil Inferenzen Lücken schliessen und Text mit Vorwissen verbinden. Unterstreichen ist Strategie, aber keine Inferenz."}, {"id": "FWFDDEQ1-073", "topic": "Lesen", "difficulty": 3, "question": "Welche Aussage zur Textoberfläche nach Kintsch ist korrekt?", "choices": ["Sie ist das mentale Situationsmodell", "Sie umfasst den Wortlaut/konkrete Formulierungen", "Sie ist die sinngemässe Paraphrase", "Sie ist Textsortenwissen"], "correct": [1], "explanation": "Richtig, weil Textoberfläche den wörtlichen Ausdruck meint. Textbasis ist sinngemässe Bedeutung, Situationsmodell integriert Vorwissen."}, {"id": "FWFDDEQ1-074", "topic": "Lesen", "difficulty": 3, "question": "Welche Aussage zum Situationsmodell nach Kintsch ist korrekt?", "choices": ["Es ist identisch mit Textoberfläche", "Es integriert Textinformationen mit Vorwissen durch Inferenzen", "Es entsteht ohne aktives Lesen automatisch", "Es ist nur für Sachtexte relevant"], "correct": [1], "explanation": "Richtig, weil Situationsmodelle konstruiert werden (Text + Vorwissen). Automatisch/ohne Aktivität stimmt nicht."}, {"id": "FWFDDEQ1-075", "topic": "Lesen", "difficulty": 2, "question": "Welche Diagnose ist im Stoff als Instrument für Leseflüssigkeit genannt?", "choices": ["Wortarten-Test", "1‑Minuten‑Leseprobe", "Diktat", "Aufsatzbeurteilung"], "correct": [1], "explanation": "Richtig, weil die 1‑Minuten‑Leseprobe Geschwindigkeit/Genauigkeit/Verlauf schnell erfassen kann. Diktat/Aufsatz sind andere Kompetenzen."}, {"id": "FWFDDEQ1-076", "topic": "Lesen", "difficulty": 2, "question": "Welche Aussage zu Lautleseverfahren ist korrekt?", "choices": ["Sie sind vor allem frei und unstrukturiert", "Sie arbeiten mit wiederholtem Lesen, klarer Struktur und Feedback", "Sie wirken nur auf Lesemotivation", "Sie sind nur im Kindergarten sinnvoll"], "correct": [1], "explanation": "Richtig, weil Lautleseverfahren (z. B. Tandem, repeated reading) strukturierte Übung mit Feedback sind. Wirkung zielt auf Flüssigkeit."}, {"id": "FWFDDEQ1-077", "topic": "Lesen", "difficulty": 2, "question": "Warum zeigen Vielleseverfahren oft geringe Wirkung auf Leseflüssigkeit – besonders bei schwachen Leser*innen?", "choices": ["Weil sie zu streng sind", "Weil ohne Anleitung/Passung des Textniveaus zu wenig Dekodiertraining stattfindet", "Weil sie zu laut sind", "Weil sie immer zu schwere Texte verwenden"], "correct": [1], "explanation": "Richtig, weil Viellesen ohne Struktur/Feedback schwache Leser nicht ausreichend beim Dekodieren unterstützt. Es kann Motivation fördern, aber Technik bleibt schwach."}, {"id": "FWFDDEQ1-078", "topic": "Lesen", "difficulty": 2, "question": "Welche Textschwierigkeit gilt als optimales Förderniveau?", "choices": ["Frustrationsniveau", "Instruktionsniveau", "Unabhängigkeitsniveau", "Beliebiges Niveau"], "correct": [1], "explanation": "Richtig, weil Instruktionsniveau leicht überfordert, aber mit Unterstützung bewältigbar ist. Frustrationsniveau demotiviert."}, {"id": "FWFDDEQ1-079", "topic": "Lesen", "difficulty": 2, "question": "Welche Aussage zu Lesestrategien ist korrekt?", "choices": ["Strategien wirken unabhängig von Leseflüssigkeit", "Strategien müssen modelliert werden, damit Lernende sie übernehmen können", "Strategien ersetzen Wortschatz", "Strategien sind nur metakognitiv"], "correct": [1], "explanation": "Richtig, weil Modellieren (laut denken, vormachen) zentral ist. Strategien helfen, ersetzen aber nicht basale Prozesse/Wortschatz."}, {"id": "FWFDDEQ1-080", "topic": "Lesen", "difficulty": 2, "question": "Welche Strategie ist metakognitiv (im Gegensatz zu rein kognitiv)?", "choices": ["Markieren", "Zusammenfassen", "Verstehen überwachen und bei Bedarf regulieren", "Schlüsselwörter unterstreichen"], "correct": [2], "explanation": "Richtig, weil metakognitive Strategien Planung/Überwachung/Regulation des eigenen Verstehens betreffen. Markieren/Zusammenfassen sind kognitiv."}, {"id": "FWFDDEQ1-081", "topic": "Lesen", "difficulty": 2, "question": "Was bedeutet Anschlusskommunikation im Mehrebenenmodell?", "choices": ["Stilles Lesen allein", "Austausch über Gelesenes (Gespräche, Fragen, Deutungen)", "Nur Vorlesen durch Lehrperson", "Nur Textbewertung mit Noten"], "correct": [1], "explanation": "Richtig, weil Anschlusskommunikation Verstehen vertieft und soziale Einbettung stärkt. Es ist mehr als Vorlesen oder Benoten."}, {"id": "FWFDDEQ1-082", "topic": "Lesen", "difficulty": 3, "question": "Welche Aussage ist mit Blick auf Motivation und Lesekompetenz am treffendsten?", "choices": ["Lesekompetenz entsteht vor allem durch Motivation", "Motivation unterstützt, ersetzt aber keine systematische Förderung basaler Prozesse", "Motivation ist irrelevant", "Motivation entsteht nur durch Noten"], "correct": [1], "explanation": "Richtig, weil Motivation wichtig ist, aber ohne Dekodieren/Flüssigkeit/Strategien keine Kompetenz entsteht. Fehlkonzept: „Motivation genügt“."}, {"id": "FWFDDEQ1-083", "topic": "Sprachreflexion", "difficulty": 2, "question": "Was ist ein zentrales Merkmal sprachreflexiven Unterrichts?", "choices": ["Regeln auswendig lernen", "Sprachliche Muster beobachten, vergleichen und begründen", "Fehler zählen", "Nur mündlich arbeiten"], "correct": [1], "explanation": "Richtig, weil Sprachreflexion Denken über Sprache an Beispielen fördert. Auswendiglernen ohne Anwendung/Begründung verfehlt das Ziel."}, {"id": "FWFDDEQ1-084", "topic": "Sprachreflexion", "difficulty": 3, "question": "Warum ist die Pluralbildung ein geeignetes Lernfeld für Sprachreflexion?", "choices": ["Weil es nur ein Muster gibt", "Weil mehrere Pluralmuster existieren und Vergleichen/Begründen nötig ist", "Weil Pluralbildung nur orthografisch ist", "Weil Pluralbildung keine Bedeutung hat"], "correct": [1], "explanation": "Richtig, weil Pluralbildung vielfältige Muster hat (‑e, ‑er, ‑en, Umlaut …). Das lädt zu Vergleich/Regelhypothesen ein."}, {"id": "FWFDDEQ1-085", "topic": "Sprachreflexion", "difficulty": 2, "question": "Welche Aussage zu Mehrsprachigkeit im sprachreflexiven Unterricht ist korrekt?", "choices": ["Mehrsprachigkeit ist ein Störfaktor", "Mehrsprachigkeit kann Sprachbewusstheit fördern (Vergleichen, Kontrastieren)", "Mehrsprachigkeit ist nur im Zyklus 3 relevant", "Mehrsprachigkeit ersetzt Grammatik"], "correct": [1], "explanation": "Richtig, weil sprachkontrastives Arbeiten Bewusstheit stärkt. Es ersetzt Grammatik nicht, kann aber Zugänge eröffnen."}, {"id": "FWFDDEQ1-086", "topic": "Grammatik", "difficulty": 2, "question": "Welche Ebene gehört zur Morphologie?", "choices": ["Satzstellung", "Wortformen/Flexion und Wortaufbau", "Textoberfläche", "Prosodie"], "correct": [1], "explanation": "Richtig, weil Morphologie die Struktur von Wörtern (Morpheme, Flexion) betrifft. Satzstellung ist Syntax."}, {"id": "FWFDDEQ1-087", "topic": "Grammatik", "difficulty": 2, "question": "Welche Probe eignet sich besonders, um Wortarten zu klären?", "choices": ["Ersatzprobe", "Reimprobe", "Silbenprobe", "Lautprobe"], "correct": [0], "explanation": "Richtig, weil Ersetzen (z. B. durch Pronomen) zeigt, ob ein Element als Wortartgruppe funktioniert. Reim/Silbe betreffen Lautebene."}, {"id": "FWFDDEQ1-088", "topic": "Grammatik", "difficulty": 2, "question": "Was beschreibt Flexion korrekt?", "choices": ["Bildung neuer Wörter", "Formänderung zur Markierung grammatischer Kategorien", "Schreiben nach Gehör", "Satzbau"], "correct": [1], "explanation": "Richtig, weil Flexion z. B. Person/Tempus/Kasus markiert. Wortbildung erzeugt neue Lexeme, nicht grammatische Varianten."}, {"id": "FWFDDEQ1-089", "topic": "Grammatik", "difficulty": 3, "question": "Was ist der Kern einer funktionalen Grammatikdidaktik?", "choices": ["Terminologie abprüfen", "Grammatik als Werkzeug für Lesen/Schreiben/Sprechen nutzen", "Nur Arbeitsblätter", "Nur Fehler markieren"], "correct": [1], "explanation": "Richtig, weil Grammatik Lernenden hilft, Texte zu verstehen und zu gestalten. Reines Begriffspauken verfehlt den funktionalen Zweck."}, {"id": "FWFDDEQ1-090", "topic": "Grammatik", "difficulty": 2, "question": "Welche Aussage beschreibt induktives Vorgehen im Grammatikunterricht?", "choices": ["Regel geben, dann anwenden", "Von Beispielen zu Mustern und zur Regel", "Fehlerliste auswendig lernen", "Nur Übungen ohne Reflexion"], "correct": [1], "explanation": "Richtig, weil Induktion aus Beispielen Regeln ableiten lässt. Deduktion ist umgekehrt (Regel → Anwendung)."}, {"id": "FWFDDEQ1-091", "topic": "Schreiben", "difficulty": 2, "question": "Warum ist basale Automatisierung (Handschrift/Orthografie) für Textqualität wichtig?", "choices": ["Weil sie Textsorten ersetzt", "Weil sie Arbeitsgedächtnis entlastet und Ressourcen für Planung/Inhalt freisetzt", "Weil sie Noten erhöht", "Weil sie Feedback überflüssig macht"], "correct": [1], "explanation": "Richtig, weil ohne Automatisierung zu viele Ressourcen auf Oberfläche gehen. Dann leiden Planung, Kohärenz und Ausdruck."}, {"id": "FWFDDEQ1-092", "topic": "Schreiben", "difficulty": 2, "question": "Was bedeutet „vertexten“ im Unterschied zu „verschriften“?", "choices": ["Buchstaben korrekt schreiben", "Gedanken in zusammenhängende, adressatenorientierte Texte organisieren", "Rechtschreibung trainieren", "Sätze laut lesen"], "correct": [1], "explanation": "Richtig, weil Vertexten Textstruktur/Kohärenz/Adressatenbezug meint. Verschriften ist eher das technische Niederschreiben."}, {"id": "FWFDDEQ1-093", "topic": "Schreiben", "difficulty": 3, "question": "Welche Aussage trifft auf „Schreiben als soziale Praxis“ am ehesten zu?", "choices": ["Texte sind nur für die Lehrperson", "Schreiben wird in reale Kommunikationssituationen mit Wirkung/Adressaten eingebettet", "Schreiben ist immer individuell und ohne Austausch", "Schreiben besteht primär aus Korrektur"], "correct": [1], "explanation": "Richtig, weil Schreiben Sinn durch soziale Wirkung erhält. Das macht Überarbeitung und Feedback funktional."}, {"id": "FWFDDEQ1-094", "topic": "Schreiben", "difficulty": 2, "question": "Warum ist Textsortenwissen für Schreibende zentral?", "choices": ["Es liefert starre Schablonen", "Es steuert Erwartungen an Funktion, Aufbau und Sprache in einer Situation", "Es ersetzt Planung", "Es ist nur für Bewertung wichtig"], "correct": [1], "explanation": "Richtig, weil Textsorten gesellschaftliche Handlungsmuster sind. Sie helfen bei Planung, Adressierung und Struktur."}, {"id": "FWFDDEQ1-095", "topic": "Schreiben", "difficulty": 2, "question": "Welche Aussage zu Kohäsion und Kohärenz ist korrekt?", "choices": ["Kohäsion betrifft nur Inhalt, Kohärenz nur Grammatik", "Kohäsion verbindet die Textoberfläche; Kohärenz schafft Sinnzusammenhang", "Beides ist dasselbe", "Beides betrifft nur Rechtschreibung"], "correct": [1], "explanation": "Richtig, weil Kohäsion sprachliche Verknüpfungen (Konnektoren, Pronomen) meint, Kohärenz den Sinnzusammenhang/roten Faden."}, {"id": "FWFDDEQ1-096", "topic": "Schreiben", "difficulty": 2, "question": "Welche Funktion haben Schreibstrategien (z. B. EPA, PIRSCH+)?", "choices": ["Sie ersetzen Textsortenwissen", "Sie strukturieren und steuern Teilprozesse (Planen/Formulieren/Überarbeiten)", "Sie sind nur für Bewertung", "Sie machen Schreiben linear"], "correct": [1], "explanation": "Richtig, weil Strategien kognitive Prozesse externalisieren und steuerbar machen. Sie ersetzen nicht Textsortenwissen, sondern unterstützen es."}, {"id": "FWFDDEQ1-097", "topic": "Schreiben", "difficulty": 2, "question": "Wofür eignet sich EPA besonders gut?", "choices": ["Orthografie regeln", "Narratives Schreiben strukturieren (Setting/Ereignis – Problem – Ausgang)", "Lesetempo messen", "Diktate bewerten"], "correct": [1], "explanation": "Richtig, weil EPA eine kompakte Strukturierungsstrategie für Erzählen/Planung ist. Es ist kein Diagnose- oder Bewertungsinstrument."}, {"id": "FWFDDEQ1-098", "topic": "Schreiben", "difficulty": 3, "question": "Warum ist Überarbeiten zentral im Schreibprozess?", "choices": ["Nur wegen Rechtschreibfehlern", "Weil Textqualität, Kohärenz und Zielerreichung dadurch gezielt verbessert werden", "Weil es Zeit füllt", "Weil es die Planung ersetzt"], "correct": [1], "explanation": "Richtig, weil Überarbeiten mehr als Korrektur ist: Inhalt, Struktur, Wirkung und Sprache werden verbessert. Planung bleibt trotzdem nötig."}, {"id": "FWFDDEQ1-099", "topic": "Schreiben", "difficulty": 2, "question": "Welche Eigenschaft hat lernwirksames Feedback im Schreiben am ehesten?", "choices": ["Produktorientiert und abschliessend", "Prozessbezogen, anschlussfähig und kriterial", "Nur Fehler markieren", "Immer direktive Vorgaben"], "correct": [1], "explanation": "Richtig, weil Feedback Lernende zur nächsten Handlung befähigt (kriterial, konkret). Reines Fehleranstreichen ist selten ausreichend."}, {"id": "FWFDDEQ1-100", "topic": "Schreiben", "difficulty": 2, "question": "Warum sind Peer-Feedback-Verfahren (z. B. Schreibkonferenz) oft wirksam?", "choices": ["Weil sie Benotung ersetzen", "Weil Texte sozial ausgehandelt werden und Rückmeldungen vielfältig sind", "Weil Lehrpersonen dadurch nichts mehr tun müssen", "Weil sie Rechtschreibung vollständig lösen"], "correct": [1], "explanation": "Richtig, weil Austausch Perspektiven öffnet und Überarbeitung motiviert/konkretisiert. Peer-Feedback ergänzt Lehrfeedback, ersetzt es nicht."}, {"id": "FWFDDEQ1-101", "topic": "Schriftspracherwerb", "difficulty": 3, "question": "Welche Aussage zur phonologischen Bewusstheit ist fachlich korrekt?", "choices": ["Sie umfasst ausschliesslich die Graphem‑Phonem‑Korrespondenz", "Sie ist Voraussetzung für Schreiben, aber nicht für Lesen", "Sie bezeichnet die bewusste Auseinandersetzung mit lautlichen Strukturen (Silben, Reime, Phoneme)", "Sie entsteht automatisch durch Lesenlernen"], "correct": [2], "explanation": "Richtig, weil phonologische Bewusstheit auf der Lautebene arbeitet. PGK bezieht Buchstaben ein; und Bewusstheit entsteht nicht automatisch ohne gezielte Aktivitäten."}, {"id": "FWFDDEQ1-102", "topic": "Schriftspracherwerb", "difficulty": 3, "question": "Warum ist das alphabetische Prinzip nicht gleichzusetzen mit „lautgetreuem Schreiben“?", "choices": ["Weil es nur für starke Lernende gilt", "Weil Orthografie neben Lautprinzip weitere Prinzipien berücksichtigt", "Weil es im Deutschen nicht existiert", "Weil es durch das Stammprinzip vollständig ersetzt wird"], "correct": [1], "explanation": "Richtig, weil das alphabetische Prinzip die Grundidee Laut↔Buchstabe ist, Orthografie aber zusätzlich Stamm/Silbe/Grammatik nutzt. Lauttreue ist nur ein Teil."}, {"id": "FWFDDEQ1-103", "topic": "Rechtschreibung", "difficulty": 3, "question": "Welche Aussage zum Zwei‑Wege‑Modell des Wortschreibens trifft zu?", "choices": ["Beide Wege werden immer nacheinander genutzt", "Der lexikalische Weg ersetzt den lautanalytischen vollständig", "Beide Wege können parallel aktiviert sein", "Der lautanalytische Weg ist nur für Anfänger relevant"], "correct": [2], "explanation": "Richtig, weil Schreiben je nach Wort/Vertrautheit zwischen lautanalytischem und lexikalischem Zugriff wechseln kann. Auch Geübte nutzen den lautanalytischen Weg bei neuen Wörtern."}, {"id": "FWFDDEQ1-104", "topic": "Rechtschreibung", "difficulty": 3, "question": "Warum ist das Stammprinzip didaktisch bedeutsam?", "choices": ["Es erklärt nur Ausnahmen", "Es erleichtert ausschliesslich Auswendiglernen", "Es sichert Bedeutungszusammenhänge über Wortformen hinweg (Stammkonstanz)", "Es reduziert Fehler kurzfristig ohne Verständnis"], "correct": [2], "explanation": "Richtig, weil Stammkonstanz Bedeutung/Verwandtschaft sichtbar hält (fahr‑, fahr‑en). Es ist mehr als Merken und wirkt nicht „ohne Verständnis“."}, {"id": "FWFDDEQ1-105", "topic": "Lesen", "difficulty": 3, "question": "Welche Aussage zu Leseflüssigkeit ist korrekt?", "choices": ["Sie ist identisch mit Lesegeschwindigkeit", "Sie ist eine zentrale Voraussetzung (aber kein Garant) für Textverstehen", "Sie entsteht primär durch Vielleseverfahren", "Sie betrifft nur lautes Lesen"], "correct": [1], "explanation": "Richtig, weil Flüssigkeit (Genauigkeit/Automatisierung/Prosodie) Ressourcen freisetzt. Tempo allein genügt nicht; Viellesen ohne Struktur ist oft zu schwach."}, {"id": "FWFDDEQ1-106", "topic": "Lesen", "difficulty": 3, "question": "Warum ist hierarchiehohes Lesen nicht automatisch gegeben?", "choices": ["Wegen fehlender Motivation allein", "Wegen zu kurzer Texte", "Wegen fehlender strategischer Steuerung und Inferenzbildung", "Weil es nur für Sachtexte gilt"], "correct": [2], "explanation": "Richtig, weil globale Kohärenz/Inferenzen aktiv konstruiert und gesteuert werden. Motivation hilft, ersetzt aber keine Strategien."}, {"id": "FWFDDEQ1-107", "topic": "Sprachreflexion", "difficulty": 3, "question": "Welche Aussage zu Sprachreflexion ist fachlich zutreffend?", "choices": ["Sie ersetzt Grammatikunterricht", "Sie fokussiert nur korrektes Anwenden von Regeln", "Sie verbindet implizites Sprachwissen mit explizitem Nachdenken und Begründen", "Sie ist nur im Zyklus 2 relevant"], "correct": [2], "explanation": "Richtig, weil Sprachreflexion Bewusstheit und Begründung fördert. Sie ersetzt Grammatik nicht, sondern rahmt sie funktional."}, {"id": "FWFDDEQ1-108", "topic": "Grammatik", "difficulty": 3, "question": "Warum wird Grammatik im Seminar funktional unterrichtet?", "choices": ["Um Terminologie zu reduzieren", "Um Sprachhandeln in Lesen/Schreiben/Sprechen zu unterstützen", "Um Regeln schneller zu vermitteln", "Um Prüfungen zu bestehen"], "correct": [1], "explanation": "Richtig, weil Grammatik als Werkzeug für Sprachhandlungen dient. Terminologie kann helfen, ist aber nicht der Zweck."}, {"id": "FWFDDEQ1-109", "topic": "Schreiben", "difficulty": 3, "question": "Welche Aussage zu „Schreiben als Prozess“ ist korrekt?", "choices": ["Planung, Formulierung und Überarbeitung folgen strikt linear", "Überarbeitung ist optional", "Die Teilprozesse greifen rekursiv ineinander", "Produktqualität ist nebensächlich"], "correct": [2], "explanation": "Richtig, weil Schreibprozesse zyklisch sind (zurückspringen, neu planen). Überarbeitung ist zentral, Produktqualität bleibt Ziel."}, {"id": "FWFDDEQ1-110", "topic": "Schreiben", "difficulty": 3, "question": "Warum ist Feedback im Schreibprozess lernwirksam?", "choices": ["Weil es nur Fehler korrigiert", "Weil es Bewertung ersetzt", "Weil es nächste Schreibhandlungen/Überarbeitung konkret steuert", "Weil es primär motiviert"], "correct": [2], "explanation": "Richtig, weil gutes Feedback anschlussfähig macht, was zu tun ist. Motivation kann Nebeneffekt sein, aber nicht der Hauptmechanismus."}, {"id": "FWFDDEQ1-111", "topic": "Lesen", "difficulty": 3, "question": "Welche Fähigkeit ist eine notwendige, aber nicht hinreichende Voraussetzung für Textverstehen?", "choices": ["Leseflüssigkeit", "Wortschatz", "Phonologische Bewusstheit", "Lesemotivation"], "correct": [0], "explanation": "Richtig, weil ohne ausreichende Leseflüssigkeit Verstehen stark erschwert ist; sie garantiert aber kein Verstehen (z. B. fehlendes Vorwissen/Strategien)."}, {"id": "FWFDDEQ1-112", "topic": "Lesen", "difficulty": 3, "question": "Welche Aussage zur Motivation beim Lesen ist fachlich korrekt?", "choices": ["Lesekompetenz entsteht primär durch Motivation", "Motivation ersetzt systematische Förderung", "Motivation unterstützt Lernen, erzeugt aber keine Kompetenz ohne Übung/Förderung", "Motivation ist irrelevant"], "correct": [2], "explanation": "Richtig, weil Motivation Lernbereitschaft erhöht, aber basale Prozesse/Strategien aufgebaut werden müssen. „Motivation genügt“ ist ein typischer Fehlschluss."}, {"id": "FWFDDEQ1-113", "topic": "Lesen", "difficulty": 3, "question": "Welche Beschreibung trifft lokale Kohärenz am genauesten?", "choices": ["Zusammenhang des gesamten Textes", "Verknüpfung benachbarter Textstellen (Satz‑zu‑Satz)", "Einordnung in Vorwissen", "Textsortenwissen"], "correct": [1], "explanation": "Richtig, weil lokal = nah beieinander liegende Informationen verknüpfen. Globaler Zusammenhang ist Makroebene."}, {"id": "FWFDDEQ1-114", "topic": "Lesen", "difficulty": 3, "question": "Welche Aussage zur 1‑Minuten‑Leseprobe ist korrekt?", "choices": ["Sie misst Textverstehen", "Sie misst Leseflüssigkeit (Genauigkeit/Tempo) in kurzer Zeit", "Sie misst Motivation", "Sie misst Orthografie"], "correct": [1], "explanation": "Richtig, weil die Aufgabe primär technische Leseflüssigkeit erfasst. Verstehen braucht andere Verfahren (Fragen, Zusammenfassen, Inferenzen)."}, {"id": "FWFDDEQ1-115", "topic": "Lesen", "difficulty": 3, "question": "Welche Aussage zu Vielleseverfahren ist korrekt?", "choices": ["Sie sind grundsätzlich unwirksam", "Sie fördern primär Leseflüssigkeit ohne Zusatz", "Sie fördern oft Motivation stärker als Dekodierkompetenz, wenn sie unstrukturiert sind", "Sie ersetzen Lautleseverfahren"], "correct": [2], "explanation": "Richtig, weil Viellesen ohne Struktur/Feedback eher Motivation und Leseumfang erhöht. Für Leseflüssigkeit sind strukturierte Lautleseverfahren oft wirksamer."}, {"id": "FWFDDEQ1-116", "topic": "Handschrift", "difficulty": 3, "question": "Welche Aussage zur Basisschrift ist korrekt?", "choices": ["Sie normiert individuelle Schriftbilder", "Sie priorisiert Schönschrift", "Sie dient Ergonomie und Automatisierung und lässt individuelle Entwicklung zu", "Sie ersetzt Handschrifttraining"], "correct": [2], "explanation": "Richtig, weil Basisschrift ein funktionales Ausgangssystem ist. Normierung/Schönschrift sind nicht Ziel; Training bleibt nötig."}, {"id": "FWFDDEQ1-117", "topic": "Rechtschreibung", "difficulty": 3, "question": "Welche Aussage zur lernorientierten Korrektur ist korrekt?", "choices": ["Alle Fehler werden gleich behandelt", "Fehler werden ignoriert", "Fehler werden ausgewählt, gewichtet und für Förderung genutzt", "Korrektur ist primär bewertend"], "correct": [2], "explanation": "Richtig, weil lernorientierte Korrektur diagnostisch arbeitet. Gleichbehandlung oder Ignorieren verhindert gezielte Lernschritte."}, {"id": "FWFDDEQ1-118", "topic": "Sprachreflexion", "difficulty": 3, "question": "Welche Aussage zu Mehrsprachigkeit im sprachreflexiven Unterricht ist korrekt?", "choices": ["Sie stört Regelbildung grundsätzlich", "Sie ist nur für starke Lernende relevant", "Sie kann Sprachbewusstheit fördern (Vergleichen/Kontrastieren)", "Sie ersetzt Grammatikunterricht"], "correct": [2], "explanation": "Richtig, weil Mehrsprachigkeit Vergleichsmöglichkeiten bietet. Sie ersetzt Grammatik nicht, kann aber Zugänge eröffnen."}, {"id": "FWFDDEQ1-119", "topic": "Lesen", "difficulty": 3, "question": "Welche Aussage zum Situationsmodell nach Kintsch ist korrekt?", "choices": ["Es entspricht der Textoberfläche", "Es ist eine Paraphrase der Textbasis", "Es integriert Textinformationen mit Vorwissen und Inferenzen", "Es entsteht automatisch ohne aktive Verarbeitung"], "correct": [2], "explanation": "Richtig, weil Situationsmodelle konstruiert werden (Text + Wissen). Textoberfläche/Textbasis sind niedrigere Repräsentationsebenen."}, {"id": "FWFDDEQ1-120", "topic": "Schreiben", "difficulty": 3, "question": "Welche Aussage zu Schreibstrategien ist korrekt?", "choices": ["Sie sind unabhängig von Textsorten und Aufgaben", "Sie steuern Teilprozesse des Schreibens und machen Handlungen planbar", "Sie ersetzen Planung", "Sie dienen primär der Bewertung"], "correct": [1], "explanation": "Richtig, weil Strategien Prozesse strukturieren (Planen/Formulieren/Überarbeiten) und je nach Textsorte angepasst werden. Sie ersetzen Planung nicht – sie sind Planungshilfe."}];
+
+
+const LS_DISPUTES = "fwfddeq1.disputes.v1";
+const LS_STATS = "fwfddeq1.stats.v1";
+// --- Kapitel (dynamisch aus QUESTIONS) ---
+function getChapters(){
+  return Array.from(new Set(QUESTIONS.map(q=>q.topic)))
+    .filter(Boolean)
+    .sort((a,b)=>String(a).localeCompare(String(b),"de"));
+}
+
+
+function _norm(s){ return String(s||"").toLowerCase(); }
+
+function mapChapter(q){
+  return q.topic ? String(q.topic) : "Ohne Kapitel";
+}
+
+let order = [];
+let pos = 0;
+let submitted = false;
+let lastSelection = [];
+
+function $(id){ return document.getElementById(id); }
+
+function show(view){
+  $("viewStart").classList.add("hidden");
+  $("viewQuiz").classList.add("hidden");
+  $("viewStats").classList.add("hidden");
+  $("viewDisputes").classList.add("hidden");
+  $(view).classList.remove("hidden");
+}
+
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--) {
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function isMulti(q){ return Array.isArray(q.correct) && q.correct.length>1; }
+
+function getSelectedIndices(){
+  const inputs=[...$("answers").querySelectorAll("input[name='ans']")];
+  return inputs.filter(x=>x.checked).map(x=>Number(x.value)).sort((a,b)=>a-b);
+}
+
+function sameArray(a,b){
+  if(a.length!==b.length) return false;
+  for(let i=0;i<a.length;i++) if(a[i]!==b[i]) return false;
+  return true;
+}
+
+function loadDisputes(){
+  try {
+    const raw=localStorage.getItem(LS_DISPUTES);
+    const parsed=raw?JSON.parse(raw):[];
+    return Array.isArray(parsed)?parsed:[];
+  } catch(e) { return []; }
+}
+
+function saveDisputes(list){ localStorage.setItem(LS_DISPUTES, JSON.stringify(list)); }
+
+function loadStats(){
+  try {
+    const raw = localStorage.getItem(LS_STATS);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return (parsed && typeof parsed === "object") ? parsed : {};
+  } catch(e) { return {}; }
+}
+function saveStats(stats){ localStorage.setItem(LS_STATS, JSON.stringify(stats)); }
+function ensureTopic(stats, topic){
+  if(!stats[topic]) stats[topic] = { total: 0, correct: 0 };
+}
+
+function refreshHeader(){
+  $("pillTotal").textContent = `Fragen: ${QUESTIONS.length}`;
+  $("pillDisputes").textContent = `Disputes: ${loadDisputes().length}`;
+}
+
+function startQuiz(){
+  const val=document.querySelector("input[name='count']:checked").value;
+  order = [...Array(QUESTIONS.length).keys()];
+  shuffle(order);
+  if(val!=="all") {
+    const n = Number(val);
+    order = order.slice(0, Math.min(n, QUESTIONS.length));
+  }
+  pos = 0;
+  submitted = false;
+  lastSelection = [];
+  show("viewQuiz");
+  renderQuestion();
+}
+
+function renderQuestion(){
+  const q = QUESTIONS[order[pos]];
+  submitted = false;
+  lastSelection = [];
+  $("btnSubmit").disabled = false;
+  $("btnNext").disabled = true;
+  $("feedback").className = "muted";
+  $("feedback").textContent = "";
+  closeFlag();
+
+  $("pillProgress").textContent = `Frage ${pos+1} / ${order.length}`;
+  $("pillMode").textContent = isMulti(q) ? "Multiple Choice" : "Single Choice";
+  $("pillTopic").textContent = q.topic || "—";
+
+  $("qText").textContent = q.question;
+
+  const a=$("answers");
+  a.innerHTML="";
+  const multi=isMulti(q);
+
+  q.choices.forEach((t,i)=>{
+    const label=document.createElement("label");
+    label.className="choice";
+
+    const input=document.createElement("input");
+    input.type = multi ? "checkbox" : "radio";
+    input.name = "ans";
+    input.value = String(i);
+
+    label.appendChild(input);
+    label.appendChild(document.createTextNode(" " + t));
+    a.appendChild(label);
+  });
+}
+
+function submitAnswer(){
+  if(submitted) return;
+  const q = QUESTIONS[order[pos]];
+  const sel = getSelectedIndices();
+  if(sel.length===0){
+    $("feedback").className="muted";
+    $("feedback").textContent="Bitte wähle mindestens eine Antwort aus.";
+    return;
+  }
+  submitted = true;
+  lastSelection = sel;
+
+  const ok = sameArray(sel, q.correct.slice().sort((a,b)=>a-b));
+
+  // Statistik (Kapitel)
+  const stats = loadStats();
+  const chapter = mapChapter(q);
+  ensureTopic(stats, chapter);
+  stats[chapter].total += 1;
+  if(ok) stats[chapter].correct += 1;
+  saveStats(stats);
+
+
+  const labels=[...$("answers").querySelectorAll("label.choice")];
+  labels.forEach((lab, idx)=>{
+    const isC = q.correct.includes(idx);
+    const wasS = sel.includes(idx);
+    if(isC) lab.classList.add("correct");
+    if(wasS && !isC) lab.classList.add("wrong");
+    lab.querySelector("input").disabled = true;
+  });
+
+  const correctText = q.correct.map(i=>q.choices[i]).join("; ");
+  const header = ok ? "✅ Richtig." : "❌ Falsch.";
+  const expl = q.explanation ? "\n\nBegründung: " + q.explanation : "";
+  $("feedback").className = ok ? "ok" : "bad";
+  $("feedback").textContent = `${header}\nRichtige Lösung: ${correctText}${expl}`;
+
+  $("btnNext").disabled = false;
+  $("btnNext").textContent = (pos === order.length-1) ? "Fertig" : "Weiter";
+}
+
+function nextQuestion(){
+  if(!submitted) return;
+  if(pos < order.length-1) {
+    pos++;
+    renderQuestion();
+    return;
+  }
+  show("viewStart");
+  refreshHeader();
+}
+
+function openFlag(){
+  if(!submitted){
+    alert("Bitte erst abgeben, damit deine Auswahl geloggt wird.");
+    return;
+  }
+  $("flagBox").classList.remove("hidden");
+  $("flagNote").focus();
+}
+
+function closeFlag(){
+  $("flagBox").classList.add("hidden");
+  $("flagNote").value = "";
+}
+
+function saveFlag(){
+  const q = QUESTIONS[order[pos]];
+  const disputes = loadDisputes();
+  const entry = {
+    id: q.id,
+    topic: q.topic || "",
+    question: q.question,
+    your: lastSelection.map(i=>q.choices[i]).join("; "),
+    correct: q.correct.map(i=>q.choices[i]).join("; "),
+    note: ($("flagNote").value || "").trim(),
+    time: new Date().toISOString()
+  };
+  const idx = disputes.findIndex(d => d.id === entry.id);
+  if(idx >= 0) disputes[idx] = entry;
+  else disputes.push(entry);
+
+  saveDisputes(disputes);
+  closeFlag();
+  refreshHeader();
+  alert("Markiert. Du findest das im Menü unter „Angefochtene Fragen“.");
+}
+
+
+function openStats(){
+  renderStats();
+  show("viewStats");
+}
+
+function renderStats(){
+  const stats = loadStats();
+  const tbody = document.getElementById("statsTable");
+  tbody.innerHTML = "";
+  const chapters = getChapters();
+  chapters.forEach(ch => {
+    const s = stats[ch] || { total: 0, correct: 0 };
+    const quote = s.total ? Math.round((s.correct / s.total) * 100) : 0;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${escapeHtml(ch)}</td><td>${s.total}</td><td>${s.correct}</td><td>${quote}%</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function resetStats(){
+  if(!confirm("Statistik wirklich zurücksetzen?")) return;
+  localStorage.removeItem(LS_STATS);
+  renderStats();
+}
+
+function openDisputes(){
+  renderDisputes();
+  show("viewDisputes");
+}
+
+function renderDisputes(){
+  const disputes = loadDisputes();
+  $("disputeSummary").textContent = `${disputes.length} markierte Frage(n).`;
+
+  const tbody = $("disputeTable");
+  tbody.innerHTML = "";
+  disputes.forEach((d, i)=>{
+    const tr=document.createElement("tr");
+
+    const tdQ=document.createElement("td");
+    tdQ.innerHTML = `<div><b>${escapeHtml(d.question)}</b></div>
+                     <div class="muted"><span class="tag">${escapeHtml(d.topic||"—")}</span></div>`;
+
+    const tdY=document.createElement("td");
+    tdY.textContent = d.your || "—";
+
+    const tdC=document.createElement("td");
+    tdC.textContent = d.correct || "—";
+
+    const tdN=document.createElement("td");
+    tdN.textContent = d.note || "—";
+
+    const tdA=document.createElement("td");
+    const btn=document.createElement("button");
+    btn.className="danger";
+    btn.textContent="🗑️";
+    btn.title="Eintrag löschen";
+    btn.onclick=()=>deleteDispute(i);
+    tdA.appendChild(btn);
+
+    tr.appendChild(tdQ);
+    tr.appendChild(tdY);
+    tr.appendChild(tdC);
+    tr.appendChild(tdN);
+    tr.appendChild(tdA);
+    tbody.appendChild(tr);
+  });
+
+  refreshHeader();
+}
+
+function resetDisputes(){
+  if(!confirm("Alle Disputes wirklich löschen?")) return;
+  saveDisputes([]);
+  renderDisputes();
+  refreshHeader();
+}
+
+function deleteDispute(i){
+  try {
+    const disputes = loadDisputes();
+    disputes.splice(i, 1);
+    saveDisputes(disputes);
+    renderDisputes();
+    refreshHeader();
+  } catch (e) {
+    alert("Konnte den Eintrag nicht löschen: " + (e && e.message ? e.message : e));
+  }
+}
+
+function exportDisputesCSV(){
+  const disputes = loadDisputes();
+  const header = ["id","topic","question","your","correct","note","time"];
+  const esc = (s)=> {
+    const str = String(s ?? "");
+    return `"${str.replaceAll('"','""')}"`;
+  };
+  const rows = [
+    header.join(","),
+    ...disputes.map(d => [
+      esc(d.id), esc(d.topic), esc(d.question),
+      esc(d.your), esc(d.correct), esc(d.note), esc(d.time)
+    ].join(","))
+  ].join("\n");
+
+  const blob = new Blob([rows], {type:"text/csv;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `disputes_${new Date().toISOString().slice(0,10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function backToStart(){
+  show("viewStart");
+  refreshHeader();
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+  }[c]));
+}
+
+refreshHeader();
+show("viewStart");
+console.log("Quiz loaded ✔", QUESTIONS.length);
+</script>
+</body>
+</html>
